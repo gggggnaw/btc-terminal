@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>₿ BTC 行情終端 — G.sats</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+ --bg:#04070c;--panel:#0a0f18;--line:#1c2b3a;
+ --grn:#35ff63;--grn-mid:#1ed24f;--grn-dim:#0b8f2e;
+ --org:#ff7a00;--amb:#ffd24a;--red:#ff2b1e;--yel:#d9c93c;--blu:#58a6ff;
+ --hot:#f2fff4;--ko:#06240f;--dim:#5f7a8c;
+ --mono:'Menlo','SF Mono','Courier New',monospace;
+ --cjk:'PingFang TC','Helvetica Neue',sans-serif;
+}
+html{background:var(--bg)}
+body{width:1080px;margin:0 auto;background:var(--bg);color:var(--hot);font-family:var(--cjk);-webkit-font-smoothing:antialiased}
+.card{position:relative;padding:44px 52px 64px;overflow:hidden;background:
+ radial-gradient(1200px 500px at 50% -200px,rgba(28,80,120,.14),transparent 70%),var(--bg)}
+/* CRT scanlines + screen-door over everything */
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+ repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 4px),
+ repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+/* viewfinder corner brackets on the whole card */
+.frame{position:absolute;inset:18px;pointer-events:none;border:1px solid rgba(53,255,99,.18)}
+.frame::before,.frame::after,.frame i::before,.frame i::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--grn)}
+.frame::before{top:0;left:0;border-right:0;border-bottom:0}
+.frame::after{top:0;right:0;border-left:0;border-bottom:0}
+.frame i::before{bottom:0;left:0;border-right:0;border-top:0}
+.frame i::after{bottom:0;right:0;border-left:0;border-top:0}
+/* ---------- header ---------- */
+.hd{position:relative;display:flex;justify-content:space-between;align-items:stretch;padding:18px 22px 20px;border:1px solid var(--line)}
+.hd::before,.hd::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--grn)}
+.hd::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.hd::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.hd .l{display:flex;flex-direction:column;justify-content:center}
+.hd .sys{font-family:var(--mono);font-size:14px;letter-spacing:.34em;color:var(--grn);margin-bottom:10px;text-shadow:0 0 8px rgba(53,255,99,.6)}
+.hd .brand{font-size:34px;font-weight:800;letter-spacing:.02em}
+.hd .brand .cur{color:var(--org)}
+.hd .sub{font-family:var(--mono);font-size:15px;color:var(--dim);margin-top:10px;letter-spacing:.12em}
+.hd .sub b{color:var(--hot);font-weight:700}
+.hd .r{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:10px}
+.regime{font-size:22px;font-weight:800;padding:10px 22px;color:var(--dim);border:2px solid var(--dim);border-radius:8px;letter-spacing:.08em;text-shadow:0 0 10px currentColor;box-shadow:inset 0 0 12px rgba(255,255,255,.05)}
+.hd .tagno{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.3em}
+.dbl{margin:18px 0 0;height:6px;border-top:2px solid var(--grn);border-bottom:1px solid rgba(53,255,99,.35)}
+/* ---------- section heads ---------- */
+h2{display:flex;align-items:baseline;gap:12px;margin:34px 0 14px}
+h2 .sq{align-self:center;width:10px;height:10px;background:var(--grn);box-shadow:0 0 8px rgba(53,255,99,.7)}
+h2 .en{font-family:var(--mono);font-size:13px;letter-spacing:.3em;color:var(--dim);white-space:nowrap}
+h2 .zh{font-size:21px;font-weight:800;letter-spacing:.1em}
+h2 .rule{flex:1;align-self:center;border-top:1px solid rgba(53,255,99,.3)}
+/* ---------- status tiles ---------- */
+.snap{display:grid;grid-template-columns:1.25fr 1fr;gap:13px}
+.tile{position:relative;background:linear-gradient(180deg,rgba(53,255,99,.05),rgba(53,255,99,0) 55%),var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.tile::before,.tile::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--grn-dim)}
+.tile::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.tile::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.tile .k{font-family:var(--mono);font-size:13px;color:var(--dim);margin-bottom:9px;letter-spacing:.2em}
+.tile .v{font-family:var(--mono);font-size:44px;font-weight:800;line-height:1;letter-spacing:-.01em}
+.tile .v.mid{font-size:27px;line-height:1.25;font-style:normal;font-weight:700}
+.tile .v .unit{font-size:19px;color:var(--dim);font-weight:600;font-style:normal}
+.chg{font-size:24px;font-weight:700;margin-left:10px;font-style:normal}
+.up{color:var(--grn);text-shadow:0 0 8px rgba(53,255,99,.5)}
+.dn{color:var(--red);text-shadow:0 0 8px rgba(255,43,30,.5)}
+/* hero tile: white-hot core */
+.hero{background:radial-gradient(340px 130px at 30% 60%,rgba(242,255,244,.10),transparent 70%),linear-gradient(180deg,rgba(53,255,99,.06),transparent 55%),var(--panel)}
+/* ---------- sparkline ---------- */
+.spark{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px 12px;margin-top:0}
+.spark .k{font-family:var(--mono);font-size:13px;color:var(--dim);letter-spacing:.2em;margin-bottom:10px;display:flex;justify-content:space-between}
+.spark .k .rng{color:var(--amb);text-shadow:0 0 8px rgba(255,210,74,.4)}
+.spark svg{display:block;width:100%;height:140px}
+/* ---------- levels ---------- */
+.levels{display:flex;gap:11px}
+.lvl{position:relative;flex:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center}
+.lvl::before,.lvl::after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--grn-dim)}
+.lvl::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
+.lvl::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+.lvl .t{font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:7px;letter-spacing:.14em}
+.lvl .p{font-family:var(--mono);font-size:23px;font-weight:800}
+.lvl.r .p{color:var(--red);text-shadow:0 0 10px rgba(255,43,30,.45)}
+.lvl.s .p{color:var(--grn);text-shadow:0 0 10px rgba(53,255,99,.45)}
+.lvl.n .p{color:var(--amb);text-shadow:0 0 10px rgba(255,210,74,.45)}
+/* ---------- plan ---------- */
+.plan{display:flex;flex-direction:column;gap:11px}
+.row{display:flex;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.tag{flex:0 0 104px;align-self:flex-start;text-align:center;font-family:var(--mono);font-size:18px;font-weight:800;padding:8px 0;border-radius:6px;letter-spacing:.16em;border:2px solid}
+.tag.long{color:var(--grn);border-color:var(--grn);text-shadow:0 0 10px rgba(53,255,99,.5);box-shadow:inset 0 0 14px rgba(53,255,99,.1)}
+.tag.short{color:var(--red);border-color:var(--red);text-shadow:0 0 10px rgba(255,43,30,.5);box-shadow:inset 0 0 14px rgba(255,43,30,.1)}
+.tag.wait{color:var(--dim);border-color:var(--dim)}
+.row .txt{font-size:20px;line-height:1.6;flex:1;text-wrap:pretty}
+/* ---------- WARNING (invalidation) ---------- */
+.warn{position:relative;background:linear-gradient(180deg,rgba(255,43,30,.08),rgba(255,43,30,.02)),var(--panel);border:1px solid rgba(255,43,30,.5);border-radius:10px;overflow:hidden}
+.warn .bar{height:14px;background:repeating-linear-gradient(45deg,var(--red) 0 14px,#1a0505 14px 28px);opacity:.8}
+.warn .body{padding:16px 20px}
+.warn .hd2{font-family:var(--mono);font-size:17px;font-weight:800;letter-spacing:.3em;color:var(--red);text-shadow:0 0 8px rgba(255,43,30,.7);border-top:2px solid var(--red);border-bottom:1px solid rgba(255,43,30,.5);padding:6px 0;margin-bottom:12px;text-align:center}
+.warn .txt{font-size:20px;line-height:1.6;color:#ffd7d4;text-wrap:pretty}
+/* ---------- macro / gaps ---------- */
+.macro{background:linear-gradient(180deg,rgba(53,255,99,.05),transparent 60%),var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;font-size:20px;line-height:1.6;text-wrap:pretty}
+.gap{background:linear-gradient(180deg,rgba(255,210,74,.06),transparent 60%),var(--panel);border:1px dashed rgba(217,201,60,.55);border-radius:10px;padding:16px 20px;font-size:19px;line-height:1.6;color:var(--amb);text-wrap:pretty}
+/* ---------- footer ---------- */
+.ft{margin-top:36px}
+.hazard{height:10px;background:repeating-linear-gradient(45deg,rgba(53,255,99,.55) 0 14px,transparent 14px 28px);opacity:.5;margin-bottom:16px}
+.ft .cols{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;color:var(--dim);line-height:1.7;letter-spacing:.08em}
+.ft .cols b{color:var(--org)}
+.ft .zh{font-family:var(--cjk)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px var(--grn);margin-right:7px;vertical-align:middle;animation:pl 2.2s infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}
+@media (max-width:1120px){body{width:100%}.card{padding:24px 18px 44px}}
+</style></head>
+<body><div class="card">
+<div class="frame"><i></i></div>
+  <div class="hd">
+    <div class="l">
+      <div class="sys">MAGI·3 MARKET TERMINAL — G.SATS</div>
+      <div class="brand"><span class="cur">₿</span> BTC <span id="title">行情</span></div>
+      <div class="sub"><span id="date_str">—</span>　//　DATA@ <b id="fetch_time">—</b>　//　<span class="live"></span>SYNC: <span id="sync">INIT</span></div>
+    </div>
+    <div class="r">
+      <div class="tagno">REGIME.01</div>
+      <div class="regime" id="regime">載入中</div>
+    </div>
+  </div>
+  <div class="dbl"></div>
+
+  <h2><span class="sq"></span><span class="en">MARKET SNAPSHOT</span><span class="zh">行情快照</span><span class="rule"></span></h2>
+  <div class="snap">
+    <div class="tile hero"><div class="k">BTC/USDT.SPOT</div><div class="v"><span id="price">—</span><span class="unit"> USDT</span><span class="chg" id="chg">—</span></div></div>
+    <div class="tile"><div class="k">RANGE.24H HI/LO</div><div class="v mid"><span id="h24">—</span><span class="unit"> / <span id="l24">—</span></span></div></div>
+    <div class="tile"><div class="k" id="funding_k">FUNDING // GATE 永續</div><div class="v mid" id="funding">—</div></div>
+    <div class="tile"><div class="k" id="oi_k">OPEN.INTEREST // BITGET 永續</div><div class="v mid" id="oi">—</div></div>
+  </div>
+
+  <h2><span class="sq"></span><span class="en">TREND TRACE — 30D</span><span class="zh">近 30 日走勢</span><span class="rule"></span></h2>
+  <div id="sparkBox"><div class="spark"><div class="k"><span>近 30 日日線收盤 // DAILY.CLOSE</span><span class="rng">—</span></div><svg viewBox="0 0 976 130" preserveAspectRatio="none"></svg></div></div>
+
+  <h2><span class="sq"></span><span class="en">KEY LEVELS</span><span class="zh">關鍵位</span><span class="rule"></span></h2>
+  <div class="levels" id="levels"></div>
+
+  <h2><span class="sq"></span><span class="en">CONDITIONAL PLAYBOOK</span><span class="zh">條件式交易計畫</span><span class="rule"></span></h2>
+  <div class="plan">
+    <div class="row"><div class="tag long">多方.L</div><div class="txt" id="plan_long">—</div></div>
+    <div class="row"><div class="tag short">空方.S</div><div class="txt" id="plan_short">—</div></div>
+    <div class="row"><div class="tag wait">觀望.W</div><div class="txt" id="plan_wait">—</div></div>
+  </div>
+
+  <h2><span class="sq"></span><span class="en">INVALIDATION</span><span class="zh">風險與無效條件</span><span class="rule"></span></h2>
+  <div class="warn">
+    <div class="bar"></div>
+    <div class="body">
+      <div class="hd2">⚠ APPROACHING LIMITS — DANGER</div>
+      <div class="txt" id="invalidation">—</div>
+    </div>
+  </div>
+
+  <h2><span class="sq"></span><span class="en">MACRO EVENTS</span><span class="zh">宏觀事件</span><span class="rule"></span></h2>
+  <div class="macro" id="macro">—</div>
+
+  <h2><span class="sq"></span><span class="en">DATA GAPS — CAUTION</span><span class="zh">資料缺口</span><span class="rule"></span></h2>
+  <div class="gap" id="missing">—</div>
+
+  <div class="ft">
+    <div class="hazard"></div>
+    <div class="cols">
+      <div class="zh">來源：<span id="sources">—</span><br>僅供資訊參考，非投資建議</div>
+      <div style="text-align:right"><b>ANALYZED BY G.SATS</b><br>FRAMEWORK: G.sats // @G.sats 2026</div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+/* ==================================================================
+   Two-layer data model
+   1) ./data.json — the curated cron report (published twice daily by
+      ~/.hermes/cron/btc_infographic/publish.py). Always same-origin,
+      so the page renders even when exchange APIs are unreachable.
+   2) live exchange fetches (Binance Vision / Gate / Bitget, all CORS-*)
+      — when they succeed they replace the market numbers, levels and
+      sparkline with browser-computed values. Curated macro stays.
+   ================================================================== */
+var REFRESH_MS = 60000;
+var EP = {
+  ticker: "https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT",
+  klines: "https://data-api.binance.vision/api/v3/klines?interval=1d&symbol=BTCUSDT&limit=300",
+  gate:   "https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=BTC_USDT",
+  bitget: "https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES&symbol=BTCUSDT"
+};
+
+function $(id){return document.getElementById(id);}
+function nf(n,d){d=d||0;return Number(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function getJSON(url,ms){
+  ms=ms||12000;
+  var c=new AbortController(), t=setTimeout(function(){c.abort();},ms);
+  return fetch(url,{signal:c.signal,cache:"no-store"}).then(function(r){
+    if(!r.ok) throw new Error("HTTP "+r.status); return r.json();
+  }).finally(function(){clearTimeout(t);});
+}
+function cstNow(){
+  var d=new Date(Date.now()+8*3600e3);
+  return {h:d.getUTCHours(), m:d.getUTCMinutes(),
+    s:""+d.getUTCFullYear()+"-"+("0"+(d.getUTCMonth()+1)).slice(-2)+"-"+("0"+d.getUTCDate()).slice(-2),
+    wd:["日","一","二","三","四","五","六"][d.getUTCDay()]};
+}
+
+function sparkSVG(vals,label){
+  var W=976,H=130,pad=14,n=vals.length;
+  if(!n) return "";
+  var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
+  var span=Math.max(hi-lo,1e-9), xs=[],ys=[],i;
+  for(i=0;i<n;i++){xs.push(pad+i*(W-2*pad)/(n-1));ys.push(H-pad-(vals[i]-lo)/span*(H-2*pad));}
+  var pts=xs.map(function(x,j){return x.toFixed(1)+","+ys[j].toFixed(1);}).join(" ");
+  var area="M"+pad+","+H+" L"+pts.replace(/ /g," L")+" L"+xs[n-1].toFixed(1)+","+H+" Z";
+  return '<div class="spark"><div class="k"><span>'+esc(label||"近 30 日日線收盤")+' // DAILY.CLOSE</span>'+
+    '<span class="rng">'+nf(lo)+' – '+nf(hi)+'</span></div>'+
+    '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'+
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#35ff63" stop-opacity=".30"/>'+
+    '<stop offset="1" stop-color="#35ff63" stop-opacity="0"/></linearGradient></defs>'+
+    '<path d="'+area+'" fill="url(#g)"/>'+
+    '<polyline points="'+pts+'" fill="none" stroke="#35ff63" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgba(53,255,99,.8))"/>'+
+    '<circle cx="'+xs[n-1].toFixed(1)+'" cy="'+ys[n-1].toFixed(1)+'" r="7" fill="#f2fff4" stroke="#35ff63" stroke-width="3" style="filter:drop-shadow(0 0 6px rgba(53,255,99,.9))"/>'+
+    '</svg></div>';
+}
+
+/* ---------------- paint ---------------- */
+function paint(m){
+  var t=cstNow();
+  $("title").textContent=m.title||(t.h<12?"早報":"晚報");
+  $("date_str").textContent=m.date_str||(t.s+"（"+t.wd+"）");
+  $("fetch_time").textContent=m.fetch_time||"—";
+  $("sync").textContent=m.sync||"—";
+  var rg=$("regime");
+  rg.textContent=m.regime||"資料不足";
+  rg.style.color=m.regime_color||"#5f7a8c";
+  rg.style.borderColor=m.regime_color||"#5f7a8c";
+  $("price").textContent=m.price||"—";
+  var cEl=$("chg"); cEl.textContent=m.chg||"—"; cEl.className="chg "+(m.chg_cls||"up");
+  $("h24").textContent=m.h24||"—";
+  $("l24").textContent=m.l24||"—";
+  if(m.funding_venue) $("funding_k").textContent="FUNDING // "+m.funding_venue;
+  if(m.oi_venue) $("oi_k").textContent="OPEN.INTEREST // "+m.oi_venue;
+  $("funding").innerHTML=m.funding_html||esc(m.funding||"—");
+  $("oi").innerHTML=m.oi_html||esc(m.oi||"—");
+  $("sparkBox").innerHTML=(m.spark&&m.spark.closes&&m.spark.closes.length)
+    ? sparkSVG(m.spark.closes,m.spark.label) : $("sparkBox").innerHTML;
+  if(m.levels&&m.levels.length){
+    $("levels").innerHTML=m.levels.map(function(l){
+      return '<div class="lvl '+(l.cls||"n")+'"><div class="t">'+esc(l.t)+'</div><div class="p">'+esc(l.p)+'</div></div>';
+    }).join("");
+  }
+  $("plan_long").textContent=m.plan_long||"—";
+  $("plan_short").textContent=m.plan_short||"—";
+  $("plan_wait").textContent=m.plan_wait||"—";
+  $("invalidation").textContent=m.invalidation||"—";
+  $("macro").textContent=m.macro||"—";
+  $("missing").textContent=m.missing||"—";
+  $("sources").textContent=m.sources||"—";
+}
+
+/* ---------------- layer 1: curated snapshot ---------------- */
+var SNAP=null;
+function fromSnapshot(d){
+  return {
+    title:d.title, date_str:d.date_str, fetch_time:d.fetch_time,
+    sync:"SNAPSHOT", regime:d.regime, regime_color:d.regime_color,
+    price:d.price, chg:d.chg, chg_cls:d.chg_cls, h24:d.h24, l24:d.l24,
+    funding_venue:d.funding_venue, funding:d.funding, oi_venue:d.oi_venue, oi:d.oi,
+    levels:d.levels, spark:d.spark,
+    plan_long:d.plan_long, plan_short:d.plan_short, plan_wait:d.plan_wait,
+    invalidation:d.invalidation, macro:d.macro, missing:d.missing, sources:d.sources
+  };
+}
+
+/* ---------------- layer 2: live computation ---------------- */
+function buildLive(tick,kl,gate,bg,snap){
+  if(!tick||!kl||!kl.length) return null;
+  var price=+tick.lastPrice, now=Date.now();
+  if(!price) return null;
+  var rows=kl.map(function(k){return {h:+k[2],l:+k[3],c:+k[4],ct:+k[6]};});
+  var closed=rows.filter(function(r){return r.ct<now;});
+  var closes=closed.map(function(r){return r.c;});
+  if(closes.length<80) return null;
+  var sum=function(a){var x=0;for(var i=0;i<a.length;i++)x+=a[i];return x;};
+  var ma20=sum(closes.slice(-20))/20, ma60=sum(closes.slice(-60))/60;
+  var trs=[];
+  for(var i=1;i<closed.length;i++){
+    var p=closed[i-1], r=closed[i];
+    trs.push(Math.max(r.h-r.l,Math.abs(r.h-p.c),Math.abs(r.l-p.c)));
+  }
+  var series=[];
+  for(var j=13;j<trs.length;j++) series.push(sum(trs.slice(j-13,j+1))/14);
+  var atr=series[series.length-1]||0;
+  var win=series.slice(-180);
+  var pct=win.length? Math.round(win.filter(function(a){return a<=atr;}).length/win.length*100) : 0;
+
+  var d30=closed.slice(-30), hi30=0, lo30=1e15;
+  d30.forEach(function(r){if(r.h>hi30)hi30=r.h;if(r.l<lo30)lo30=r.l;});
+  var L=closed[closed.length-1];
+  var P=(L.h+L.l+L.c)/3, R1=2*P-L.l, S1=2*P-L.h, R2=P+(L.h-L.l), S2=P-(L.h-L.l);
+
+  var regime,col;
+  if(price>ma20&&ma20>ma60){regime="趨勢上行"; col="#35ff63";}
+  else if(price<ma20&&ma20<ma60){regime="趨勢下行"; col="#ff2b1e";}
+  else if(Math.abs(price/ma20-1)<0.02){regime="區間震盪"; col="#ffd24a";}
+  else {regime="混合結構"; col="#58a6ff";}
+  regime+=" · ATR "+pct+"%";
+
+  var funding_html="暫無資料", funding_venue="GATE 永續";
+  var gRow=null;
+  if(gate){ gRow = Array.isArray(gate)?gate[0]:(gate.body&&gate.body[0]); }
+  if(gRow&&isFinite(parseFloat(gRow.funding_rate))){
+    var f=parseFloat(gRow.funding_rate)*100;
+    var tone=f>0.01?"偏多擁擠":(f<-0.01?"偏空擁擠":"中性");
+    funding_html="<span class='"+(f>=0?"up":"dn")+"'>"+(f>=0?"+":"")+f.toFixed(4)+"%</span><span class='unit'> / 8h（"+tone+"）</span>";
+  }
+  var oi_html="暫無資料", oi_venue="BITGET 永續";
+  if(bg&&bg.data&&bg.data[0]){
+    var oiBTC=parseFloat(bg.data[0].holdingAmount);
+    var mark=parseFloat(bg.data[0].markPrice||bg.data[0].lastPr||price)||price;
+    if(isFinite(oiBTC)) oi_html=nf(oiBTC)+"<span class='unit'> 枚 BTC（≈"+(oiBTC*mark/1e8).toFixed(1)+" 億 USDT）</span>";
+  }
+
+  var buf=Math.round(price*0.004), tgt2=R2+(R1-S1);
+  var t=cstNow();
+  var plan_long="僅條件式：日線放量站穩 "+nf(R1)+" 之上、回踩不破 → 才考慮試多；止損 "+nf(R1-buf)+
+    " 下方；目標 "+nf(R2)+" / "+nf(tgt2)+"。倉位＝風險金額 ÷（入場−止損），現貨優先，不追突破第一根。";
+  var plan_short="高週期價在 MA20 "+nf(ma20)+" / MA60 "+nf(ma60)+" "+(price>ma60?"之上（結構待確認）":"之下（偏空結構）")+
+    "：反彈至 "+nf(R1)+"–"+nf(Math.round(R1*1.006))+" 縮量拒絕 → 才考慮試空；止損 "+nf(R2)+" 上方；目標 "+nf(S1)+" / "+nf(S2)+"。不追空、不攤平。";
+  var plan_wait="ATR14 ≈ "+nf(atr)+" USDT（180 日百分位 "+pct+"%"+(pct>=80?"，波動偏高":"")+"）；價格留在 "+
+    nf(+tick.lowPrice)+"–"+nf(+tick.highPrice)+" 內且量縮則不動手。禁槓桿、事件夜禁市價追單。";
+  var invalidation="多方失效：日線收破 "+nf(S1)+" → 回測 "+nf(S2)+" / "+nf(lo30)+
+    "；空方失效：日線站穩 "+nf(R2)+" 之上。禁止攤平、禁止追加保證金；利潤分批提領。事件公布瞬間禁止市價追單——等波動回落後按計畫執行。";
+
+  var gaps="缺失：全市場聚合 OI、ETF 淨流量與爆倉明細（僅新聞二手來源，非第一方 API）；OI 為 Bitget 單所快照、無歷史對比；永續僅 USDT 計價。目前價格／關鍵位／計畫文字為瀏覽器依日 K 即時計算的機械化版本，非 cron 的人工研判；宏觀段落沿用最近一次 cron 報告。";
+
+  return {
+    title:(t.h<12?"早報":"晚報"), date_str:t.s+"（"+t.wd+"）",
+    fetch_time:("0"+t.h).slice(-2)+":"+("0"+t.m).slice(-2)+" CST",
+    sync:"LIVE", regime:regime, regime_color:col,
+    price:nf(price), chg:(+tick.priceChangePercent>=0?"+":"")+(+tick.priceChangePercent).toFixed(2)+"%",
+    chg_cls:(+tick.priceChangePercent>=0?"up":"dn"),
+    h24:nf(+tick.highPrice), l24:nf(+tick.lowPrice),
+    funding_venue:funding_venue, funding_html:funding_html, oi_venue:oi_venue, oi_html:oi_html,
+    levels:[
+      {t:"上方阻力 R2",p:nf(R2),cls:"r"},{t:"上方阻力 R1",p:nf(R1),cls:"r"},
+      {t:"日內樞紐",p:nf(P),cls:"n"},{t:"下方支撐 S1",p:nf(S1),cls:"s"},{t:"下方支撐 S2",p:nf(S2),cls:"s"}
+    ],
+    spark:{label:"近 30 日日線收盤",closes:closes.slice(-30).map(Math.round)},
+    plan_long:plan_long, plan_short:plan_short, plan_wait:plan_wait, invalidation:invalidation,
+    macro:(snap&&snap.macro)||"—", missing:gaps,
+    sources:"Binance Vision 現貨 ticker／日 K · Gate 永續 funding · Bitget 永續 OI（瀏覽器直連，每 "+(REFRESH_MS/1000)+" 秒更新）"
+  };
+}
+
+/* ---------------- orchestration ---------------- */
+var lastGood=null, liveOk=false;
+function tryLive(){
+  return Promise.allSettled([getJSON(EP.ticker),getJSON(EP.klines),getJSON(EP.gate),getJSON(EP.bitget)])
+  .then(function(r){
+    var v=function(i){return r[i].status==="fulfilled"?r[i].value:null;};
+    var m=buildLive(v(0),v(1),v(2),v(3),SNAP);
+    if(m){lastGood=m; liveOk=true; paint(m);}
+    else if(lastGood){ $("sync").textContent="STALE"; }
+    return !!m;
+  });
+}
+
+function boot(){
+  getJSON("./data.json",10000).catch(function(){return null;}).then(function(d){
+    if(d&&d.price){ SNAP=d; if(!liveOk) paint(fromSnapshot(d)); }
+    return tryLive();
+  }).then(function(ok){
+    if(!ok&&!SNAP){
+      $("sync").textContent="OFFLINE";
+      $("missing").textContent="資料層未就緒：./data.json 尚未發布，且瀏覽器無法直連交易所 API（可能被網路環境封鎖）。請稍後重試，或直接查看 cron 推送的報告圖。";
+    }
+    setInterval(function(){
+      tryLive().then(function(ok){
+        if(!ok&&lastGood) $("sync").textContent="STALE";
+        else if(!ok&&SNAP) { paint(fromSnapshot(SNAP)); $("sync").textContent="SNAPSHOT"; }
+      });
+    }, REFRESH_MS);
+  });
+}
+
+/* responsive: keep the exact 1080px artboard, scale down on phones */
+function fit(){
+  var w=window.innerWidth;
+  document.body.style.zoom = w<1080 ? Math.max(w/1080,0.32) : 1;
+}
+window.addEventListener("resize",fit); fit();
+
+boot();
+})();
+</script>
+</body></html>
