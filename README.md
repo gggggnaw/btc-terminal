@@ -5,7 +5,7 @@ cron infographic, but in a browser instead of a PNG.
 
 - `index.html` — the whole page (no build step, no dependencies)
 - `data.json` — latest curated report published by the cron job
-- `publish.py` — pushes a new report JSON into `data.json`
+- publishing is done by `~/.hermes/cron/btc_infographic/publish_site.py` (kept outside this repo so the pipeline isn't served publicly)
 
 ## How the two data layers work
 
@@ -25,7 +25,7 @@ Header `SYNC:` reports which layer painted the page: `LIVE`, `SNAPSHOT`,
 ## Publishing a new report
 
 ```bash
-python3 publish.py ~/.hermes/cron/btc_infographic/report.json
+python3 ~/.hermes/cron/btc_infographic/publish_site.py ~/.hermes/cron/btc_infographic/report.json
 ```
 
 Commits and pushes `data.json`; GitHub Pages redeploys in ~30 s.

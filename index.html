@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://data-api.binance.vision https://api.gateio.ws https://api.bitget.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>BTC 市場分析</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -246,7 +248,8 @@ function paint(m){
     ? sparkSVG(m.spark.closes,m.spark.label) : $("sparkBox").innerHTML;
   if(m.levels&&m.levels.length){
     $("levels").innerHTML=m.levels.map(function(l){
-      return '<div class="lvl '+(l.cls||"n")+'"><div class="t">'+esc(l.t)+'</div><div class="p">'+esc(l.p)+'</div></div>';
+      var c=(l.cls==="r"||l.cls==="s"||l.cls==="n")?l.cls:"n";
+      return '<div class="lvl '+c+'"><div class="t">'+esc(l.t)+'</div><div class="p">'+esc(l.p)+'</div></div>';
     }).join("");
   }
   $("plan_long").textContent=m.plan_long||"—";
