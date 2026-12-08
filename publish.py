@@ -28,16 +28,24 @@ def main():
     with open(src) as f:
         rep = json.load(f)
 
-    # keep the curated order/spot values as-is; add publish stamp
+    # compare WITHOUT the publish stamp, so an unchanged report is a no-op
+    body = json.dumps(rep, ensure_ascii=False, indent=1, sort_keys=True)
+    old = ""
+    if os.path.exists(DATA):
+        try:
+            old_rep = json.load(open(DATA))
+            old_rep.pop("published_at", None)
+            old = json.dumps(old_rep, ensure_ascii=False, indent=1, sort_keys=True)
+        except Exception:
+            old = ""
+    if body == old:
+        print("data.json unchanged — nothing to publish")
+        return 0
+
     rep["published_at"] = datetime.datetime.now(
         datetime.timezone(datetime.timedelta(hours=8))
     ).strftime("%Y-%m-%d %H:%M CST")
-
     new = json.dumps(rep, ensure_ascii=False, indent=1)
-    old = open(DATA).read() if os.path.exists(DATA) else ""
-    if new == old:
-        print("data.json unchanged — nothing to publish")
-        return 0
     with open(DATA, "w") as f:
         f.write(new + "\n")
 
