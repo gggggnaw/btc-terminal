@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>₿ BTC 行情終端 — G.sats</title>
+<title>BTC 市場分析</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -111,7 +111,7 @@ h2 .rule{flex:1;align-self:center;border-top:1px solid rgba(53,255,99,.3)}
   <div class="hd">
     <div class="l">
       <div class="sys">MAGI·3 MARKET TERMINAL — G.SATS</div>
-      <div class="brand"><span class="cur">₿</span> BTC <span id="title">行情</span></div>
+      <div class="brand"><span class="cur">₿</span> BTC <span id="title">市場分析</span></div>
       <div class="sub"><span id="date_str">—</span>　//　DATA@ <b id="fetch_time">—</b>　//　<span class="live"></span>SYNC: <span id="sync">INIT</span></div>
     </div>
     <div class="r">
@@ -225,7 +225,7 @@ function sparkSVG(vals,label){
 /* ---------------- paint ---------------- */
 function paint(m){
   var t=cstNow();
-  $("title").textContent=m.title||(t.h<12?"早報":"晚報");
+  $("title").textContent="市場分析";
   $("date_str").textContent=m.date_str||(t.s+"（"+t.wd+"）");
   $("fetch_time").textContent=m.fetch_time||"—";
   $("sync").textContent=m.sync||"—";
