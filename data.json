@@ -11,7 +11,7 @@
  "funding_venue": "Gate 永續",
  "funding": "-0.001% / 8h",
  "oi_venue": "Bitget 永續",
- "oi": "≈ 3.75 萬枚 BTC（≈$18.1 億）",
+ "oi": "≈ 3.75 萬枚 BTC",
  "levels": [
   {
    "t": "上方阻力 R1",
@@ -81,5 +81,5 @@
  "macro": "今晚 19:00 GMT（明晨 03:00 CST）FOMC 12月會議紀要（上次加息 25bp 至 4.00–4.25%）；12/31 年度收盤＋週期權到期；1/8 NFP、1/13 CPI、1/27 FOMC。紀要解讀屬推測。",
  "missing": "缺失：全市場聚合 OI（僅 Bitget 單所 ≈3.75 萬枚）與即時 ETF 淨流量（僅新聞二手來源）；Gate OI 端點需簽名。12/29 日線尚未收盤（08:00 CST 收），走勢資料至 12/28。報價皆為 USDT。",
  "sources": "Binance Vision 現貨 ticker/日線 K · Gate 永續 funding · Bitget 永續 OI · 抓取 07:31 CST",
- "published_at": "2026-12-30 07:34 CST"
+ "published_at": "2026-12-30 07:35 CST"
 }
